@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Ottawa</title>
+<meta name="description" content="Ember is a bedroll that turns body moisture into heat, built in Ottawa from waste and shared through a free shelter swap loop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Young+Serif&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="on-home">
+<a class="skip" href="#main">Skip to content</a>
+<div id="cursor-glow" aria-hidden="true"></div>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#home" aria-label="Ember home"><span class="brand-dot" aria-hidden="true"></span>Ember</a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#how-it-works" data-i18n="nav.how">How it works</a>
+    <a href="#impact" data-i18n="nav.impact">Impact</a>
+    <div class="dropdown" id="involved">
+      <button class="navlink" aria-expanded="false" aria-controls="involved-menu" data-i18n="nav.involved">Get involved ▾</button>
+      <div class="dropdown-menu" id="involved-menu">
+        <a href="#donate-materials" data-i18n="nav.materials">Donate materials</a>
+        <a href="#volunteer" data-i18n="nav.volunteer">Volunteer</a>
+        <a href="#shelters" data-i18n="nav.shelters">For shelters &amp; outreach</a>
+        <a href="#partners" data-i18n="nav.partners">Partners</a>
+      </div>
+    </div>
+    <a href="#about" data-i18n="nav.about">About</a>
+  </nav>
+  <div class="tools">
+    <button class="iconbtn lang" id="lang-btn" aria-label="Passer au français">FR</button>
+    <button class="iconbtn" id="sound-btn" aria-pressed="false" aria-label="Ambient sound">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    </button>
+    <a class="btn btn-ember btn-small btn-donate-top" href="#donate" data-i18n="nav.donate">Donate</a>
+    <button class="iconbtn menu-toggle" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<a class="help-link" href="#get-help" data-i18n="help.link">Need help tonight?</a>
+<canvas id="atmo" aria-hidden="true"></canvas>
+<div id="frost" aria-hidden="true"></div>
+<div id="temp-tag" aria-hidden="true"><span id="temp-val">−14°C</span> <small>Ottawa winter night</small></div>
+
+<!-- intro overlay (first visit only; click, scroll or key to skip) -->
+<div id="intro" aria-hidden="true">
+  <div class="ice" id="ice"><canvas id="ice-cracks" hidden></canvas></div>
+  <div class="intro-temp" id="intro-temp">−5°C</div>
+  <div class="wordmark" id="wordmark">Ember<small>Warmth for everyone sleeping outside in Ottawa</small></div>
+  <button class="intro-skip" id="intro-skip" type="button">Skip intro</button>
+</div>
+<svg class="sr-only" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="heat" x="-5%" y="-25%" width="110%" height="150%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011 0.055" numOctaves="2" seed="7" result="n">
+      <animate attributeName="baseFrequency" dur="5s" values="0.011 0.055;0.014 0.085;0.011 0.055" repeatCount="indefinite"/>
+    </feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<main id="main">
+<!-- ===================== HOME ===================== -->
+<div class="page active" data-page="home">
+  <section class="hero" id="hero" aria-label="Ember">
+    <div class="hero-copy">
+      <a class="tonight" href="#get-help"><b>Cold tonight?</b> Call <span>3-1-1</span> for a shelter bed, or see where to go now →</a>
+      <h1 class="slogan" id="slogan" data-i18n="hero.slogan">Warmth that doesn’t run out.</h1>
+      <div class="breath" aria-hidden="true"></div>
+      <p class="subline reveal" data-i18n="hero.sub">A free bedroll that turns body moisture into heat, designed for people sleeping outside in Ottawa.</p>
+      <div class="hero-actions reveal">
+        <a class="btn btn-ember" href="#donate" data-i18n="hero.donate">Donate</a>
+        <a class="btn btn-ghost" href="#how-it-works" data-i18n="hero.how">See how it works</a>
+      </div>
+      <p class="fact-rotator reveal" id="facts" aria-live="polite"></p>
+      <p class="hero-hint reveal"><span>Move closer to the fire to warm up. Click it to add a log.</span><button type="button" id="replay-intro">↺ Replay intro</button></p>
+    </div>
+    <div class="scroll-hint reveal" aria-hidden="true"><span></span>Scroll</div>
+  </section>
+
+  <section class="problem-scroll" id="problem-scroll" aria-labelledby="problem-title">
+    <div class="problem-sticky">
+      <div>
+        <h2 class="sr-only" id="problem-title">The problem</h2>
+        <div class="patch" id="patch">
+          <div class="frozen-num" id="frozen-num">2,952</div>
+          <p data-i18n="problem.main">people experiencing homelessness in Ottawa on one night in 2024.</p>
+          <div class="patch-row" id="patch-row">
+            <div><strong>556</strong><span data-i18n="problem.s1">sleeping outside, up from 190 in 2021</span></div>
+            <div><strong>17</strong><span data-i18n="problem.s2">nights a year below −20°C</span></div>
+            <div><strong>10 min</strong><span data-i18n="problem.s3">for exposed skin to freeze at −35°C wind chill</span></div>
+          </div>
+          <div class="problem-more" id="problem-more"><a class="btn btn-ghost btn-small" href="#problem" data-i18n="problem.more">Read the full problem</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-heading">
+    <div class="how-sticky">
+      <canvas id="how-canvas" aria-hidden="true"></canvas>
+      <div class="how-ui">
+        <div id="layer-labels"></div>
+        <div class="window-chip" id="window-chip"><b id="window-swatch"></b><span id="window-text">Cartridge window: dry</span></div>
+        <button class="how-skip" id="how-skip" type="button">Skip to summary</button>
+        <div class="how-dots" id="how-dots" aria-label="Jump to a stage"></div>
+        <div class="how-caption" id="how-caption">
+          <span class="eyebrow" id="how-eyebrow">How it works · 1 of 5</span>
+          <h3 id="how-title">The ember relights the bedroll</h3>
+          <p id="how-text">Scroll to follow the warmth from the bedroll, into its layers, into a single bead.</p>
+          <div class="mode-toggle" id="mode-toggle" hidden>
+            <button type="button" data-mode="bag" aria-pressed="true">Sleeping bag</button>
+            <button type="button" data-mode="coat" aria-pressed="false">Raincoat</button>
+          </div>
+          <div class="layer-ctl" id="explode-ctl" hidden>
+            <div class="layer-picks" id="layer-picks" role="group" aria-label="Pick a layer to lift it out"></div>
+            <button type="button" class="btn btn-ghost btn-small" id="apart-btn">Put it back together</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="how-fallback wrap">
+      <h2 class="section-head" id="how-title-fb" style="font-size:var(--step-3)">How it works</h2>
+      <div class="cards">
+        <div class="card"><span class="tag warm">1</span><h3>One product, two modes</h3><p>Sleep in it at night. Wear it as a hooded raincoat by day.</p></div>
+        <div class="card"><span class="tag warm">2</span><h3>Five layers</h3><p>Outer shell, recycled insulation, silica-gel cartridge, breathable liner, foam base.</p></div>
+        <div class="card"><span class="tag warm">3</span><h3>Vapour in, heat out</h3><p>Body vapour rises through the liner; the beads catch it and release heat back down.</p></div>
+        <div class="card"><span class="tag warm">4</span><h3>The science</h3><p>About 280 g of moisture a night. Each gram captured releases about 2.5 kJ: roughly 9 W of extra warmth (estimate).</p></div>
+      </div>
+    </div>
+    <h2 class="sr-only" id="how-heading">How it works</h2>
+  </section>
+  <div id="how-end"></div>
+
+  <section class="night" id="night" aria-labelledby="night-title">
+    <div class="night-sticky wrap">
+      <div class="section-head" style="margin:0;text-align:center;justify-items:center">
+        <span class="eyebrow">One night in Ottawa</span>
+        <h2 id="night-title" style="font-size:var(--step-2)">Same night, same cold. Two very different mornings.</h2>
+      </div>
+      <div class="night-clock"><span id="clock">10:00 PM</span><small id="clock-out">Outside: −22°C</small></div>
+      <div class="night-grid">
+        <div class="night-panel" id="np-a">
+          <div class="frost-layer" id="np-a-frost"></div>
+          <div><span class="tag">Ordinary sleeping bag</span></div>
+          <div class="temp" id="np-a-temp">30°C</div>
+          <div class="bagviz"><div class="drops" id="np-a-drops"></div></div>
+          <div class="meter"><span>Moisture trapped in the insulation: <b id="np-a-m">0 g</b></span><div class="bar"><i id="np-a-bar"></i></div></div>
+        </div>
+        <div class="night-panel ember" id="np-b">
+          <div><span class="tag warm">Ember</span></div>
+          <div class="temp" id="np-b-temp">30°C</div>
+          <div class="bagviz"><div class="beads" id="np-b-beads"></div></div>
+          <div class="meter"><span>Moisture captured by the beads: <b id="np-b-m">0 g</b></span><div class="bar"><i id="np-b-bar"></i></div></div>
+        </div>
+      </div>
+      <p class="note" style="text-align:center">Illustration based on our estimates (about 280 g of body moisture per night). Prototype testing will measure the real numbers.</p>
+    </div>
+  </section>
+
+  <section class="loop" id="loop" aria-labelledby="loop-title">
+    <div class="loop-sticky">
+      <div class="section-head wrap" style="margin:0 auto 6px;text-align:center;justify-items:center">
+        <span class="eyebrow">The swap loop</span>
+        <h2 id="loop-title" style="font-size:var(--step-2)">Follow the flame.</h2>
+      </div>
+      <div class="loop-stage" id="loop-stage">
+        <svg id="loop-svg" role="img" aria-label="The cartridge swap loop: shelter oven, dry cartridge, in use, saturated, then back to the oven."></svg>
+        <div class="loop-card" id="loop-card"><span class="eyebrow" id="lc-eye">A closed loop</span><h3 id="lc-title">Shelters buy nothing new.</h3><p id="lc-text">Scroll to send the flame around the loop. Click any station to jump there.</p></div>
+        <div class="loop-final" id="loop-final"><div>No new equipment. Just the kitchen oven shelters already have.</div><div>$0 for the person using it.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="warm-bg paper">
+    <section class="section" id="home-impact">
+      <div class="wrap">
+        <div class="section-head rise"><span class="eyebrow">Impact</span><h2>The proposed pilot.</h2><p class="lede">If Ember goes ahead: 25 bedrolls, 12 weeks, one downtown Ottawa shelter. These counters switch on only if the pilot launches.</p></div>
+        <div class="impact-strip rise">
+          <div class="card"><span class="tag warm">Pilot goal</span><div class="num" data-count="25">0</div><p>bedrolls sewn and handed out</p></div>
+          <div class="card"><span class="tag warm">Pilot length</span><div class="num" data-count="12">0</div><p>weeks, January to March</p></div>
+          <div class="card"><span class="tag warm">Estimate</span><div class="num" data-count="4" data-prefix="3–">0</div><p>kg of waste kept out of landfill per bedroll</p></div>
+          <div class="card"><span class="tag warm">Cost to users</span><div class="num">$0</div><p>free for every person who uses one</p></div>
+        </div>
+        <div class="rise" style="margin-top:22px;display:grid;gap:8px"><div class="note">Bedrolls sewn so far: <b id="sewn-label">0 of 25</b> · no sewing date set yet</div><div class="progress-track"><i id="sewn-bar"></i></div></div>
+        <p style="margin-top:22px"><a class="btn btn-ghost btn-small" href="#impact">See the full impact page</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="gift" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-head rise"><span class="eyebrow">What your gift does</span><h2>$22 would keep someone warm all winter.</h2><p class="lede">That is what one bedroll would cost. Most of it is donated or salvaged; the $22 buys the zippers, buckles and indicator beads.</p></div>
+        <div class="gift rise">
+          <div class="card" style="gap:18px">
+            <div class="gift-amounts" id="gift-chips">
+              <button class="chip" data-amt="22" aria-pressed="true">$22</button>
+              <button class="chip" data-amt="66" aria-pressed="false">$66</button>
+              <button class="chip" data-amt="110" aria-pressed="false">$110</button>
+              <button class="chip" data-amt="550" aria-pressed="false">$550</button>
+            </div>
+            <label for="gift-range" class="note">Or slide to any amount</label>
+            <input class="range" type="range" id="gift-range" min="10" max="550" value="22">
+            <div class="gift-out" id="gift-out">$22 builds <b>1 bedroll</b>.</div>
+            <div class="bedroll-row" id="bedroll-row" aria-hidden="true"></div>
+            <a class="btn btn-ember" href="#donate" id="gift-go" style="width:fit-content">Give $22</a>
+          </div>
+          <div class="card">
+            <span class="tag warm">Pilot goal · 25 bedrolls ($550)</span>
+            <div class="thermo"><div class="thermo-tube"><i id="thermo-fill"></i></div><div><div class="num" id="thermo-pct">4%</div><p>of the pilot your gift would cover.</p><p class="note" style="margin-top:8px">Every dollar goes back into Ember: materials, hardware and the pilot. Online giving isn’t open yet, so pledges are made by email for now.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="waste" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-head rise"><span class="eyebrow">Turning waste into warmth</span><h2>Every layer starts as something thrown away.</h2></div>
+        <div class="waste-rows" id="waste-rows">
+          <div class="waste-row rise"><div><h3>Upcycled vinyl &amp; tarps</h3><p>Hard-to-recycle plastic kept out of landfill and used for years.</p></div><div class="waste-arrow"></div><div class="layer-chip" style="background:repeating-linear-gradient(45deg,#6E5F45 0 10px,#4E4331 10px 16px);color:#f2ece2">Outer shell</div></div>
+          <div class="waste-row rise"><div><h3>Donated sleeping bags &amp; jackets</h3><p>Canadians discard about 12 kg of textiles each per year; most could be reused.</p></div><div class="waste-arrow"></div><div class="layer-chip" style="background:repeating-linear-gradient(0deg,#FBE3C8 0 14px,#EFCDA4 14px 16px);color:#3B2A16">Recycled insulation</div></div>
+          <div class="waste-row rise"><div><h3>Salvaged packaging desiccant</h3><p>Recharged again and again instead of thrown away.</p></div><div class="waste-arrow"></div><div class="layer-chip" style="background:#E9ECF1;color:#0B1424">Silica-gel cartridge <span class="bd"></span></div></div>
+          <div class="waste-row rise"><div><h3>Old cotton bedsheets</h3><p>A second life for worn linens.</p></div><div class="waste-arrow"></div><div class="layer-chip" style="background:#CFE3F5;color:#0B1424">Breathable liner</div></div>
+          <div class="waste-row rise"><div><h3>Old yoga mats &amp; packaging foam</h3><p>Bulky waste reused as ground insulation.</p></div><div class="waste-arrow"></div><div class="layer-chip" style="background:#2A3445;color:#f2ece2">Foam base</div></div>
+        </div>
+        <p style="margin-top:24px"><a class="btn btn-ghost btn-small" href="#donate-materials">Donate materials</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="see-someone" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-head rise"><span class="eyebrow">If you see someone out in the cold</span><h2>A few minutes can change someone’s night.</h2><p class="lede">Most people walk past. You don’t have to. Treat them the way you’d want to be treated: as a neighbour.</p></div>
+        <div class="steps rise">
+          <div><h3>Say hello</h3><p>Ask if they’re okay and if they need anything. Make eye contact. Use their name if they share it.</p></div>
+          <div><h3>Offer a warm bed</h3><p>If they want a place to sleep, call <b>3-1-1</b> together for a shelter referral.</p></div>
+          <div><h3>Know the danger signs</h3><p>Confused, very cold, shivering hard, or not responding? Call <b>911</b> right away.</p></div>
+          <div><h3>Respect their answer</h3><p>Some people say no to a shelter for real reasons. Offer something warm, and check in again later.</p></div>
+        </div>
+        <div class="rise words">
+          <div><span class="eyebrow">Words matter</span><p>Say <b>“a person experiencing homelessness”</b>, not “a homeless person”. Homelessness is something that happens to someone, not who they are.</p></div>
+          <div><span class="eyebrow">Did you know</span><p>Of the <b>2,952 people</b> counted homeless in Ottawa on one night in 2024, <b>556</b> were sleeping outside. Ottawa’s shelters are often full, so many have nowhere else to go.</p></div>
+        </div>
+        <p class="rise" style="margin-top:22px"><a class="btn btn-ghost btn-small" href="#get-help">Where to find help tonight</a></p>
+      </div>
+    </section>
+    <section class="section" id="involve" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-head rise"><span class="eyebrow">Get involved</span><h2>Three ways to keep the ember lit.</h2></div>
+        <div class="cards rise">
+          <a class="card" href="#volunteer" style="text-decoration:none;color:inherit"><span class="tag warm">Give time</span><h3>Volunteer at a sewing night</h3><p>No experience needed. Cut, sew, check and pack bedrolls with neighbours.</p></a>
+          <a class="card" href="#shelters" style="text-decoration:none;color:inherit"><span class="tag">For staff</span><h3>Partner as a shelter</h3><p>Hand out bedrolls and recharge cartridges in the oven you already have.</p></a>
+          <a class="card" href="#donate-materials" style="text-decoration:none;color:inherit"><span class="tag warm">Give things</span><h3>Donate materials</h3><p>Old sleeping bags, tarps, bedsheets, yoga mats and silica packets.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing dark" id="closing">
+      <div class="ember-orb" aria-hidden="true"></div>
+      <h2 style="font-size:var(--step-4)" data-i18n="hero.slogan">Warmth that doesn’t run out.</h2>
+      <p class="lede" style="margin:18px auto 0">Every other sleeping bag gets colder each night. Ours turns the problem into heat.</p>
+      <p style="margin-top:26px"><a class="btn btn-ember" href="#donate" data-i18n="hero.donate">Donate</a></p>
+      <form class="newsletter form" data-demo id="Updates">
+        <label class="sr-only" for="nl-email">Email</label>
+        <input id="nl-email" type="email" required placeholder="Email for winter updates">
+        <button class="btn btn-ghost" type="submit">Get updates</button>
+        <div class="form-ok" style="width:100%">Sign-ups aren’t open yet. <a class="mail-link" href="mailto:harjananand19@gmail.com">Email us to join the list</a>.</div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<!-- ===================== THE PROBLEM ===================== -->
+<div class="page" data-page="problem">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">The problem</span><h1>More people. Fewer places to sleep. Colder nights.</h1><p class="lede">Ottawa’s homelessness crisis meets one of the coldest capital-city winters on Earth, and the sleeping bags people rely on get wetter every night.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="stat-grid">
+      <div class="card rise"><div class="num">2,952</div><p>people experiencing homelessness on the night of October 23, 2024, up from 1,654 in 2018.</p></div>
+      <div class="card rise"><div class="num">556</div><p>estimated unsheltered in 2024, up from 190 in 2021.</p></div>
+      <div class="card rise"><div class="num">+58.2%</div><p>rise in demand for emergency shelter and transitional housing, 2022 to 2024.</p></div>
+      <div class="card rise"><div class="num">365/365</div><p>days the Ottawa Mission’s beds and overflow mats were full.</p></div>
+      <div class="card rise"><div class="num">31%</div><p>of people who hadn’t used a shelter in the past year cited fear for their safety.</p></div>
+      <div class="card rise"><div class="num">17</div><p>nights a year below −20°C, with wind chills of −25 to −35°C. Exposed skin can freeze in 10 minutes at −35°C.</p></div>
+    </div>
+    <div class="two-col section" style="padding-bottom:0">
+      <div class="rise"><span class="eyebrow">The hidden problem</span><h2 style="font-size:var(--step-3);margin-top:10px">The bag gets wetter every night.</h2><p class="lede" style="margin-top:14px">Even lying still, the body loses about a quarter of its resting heat by turning water into vapour. That vapour soaks into a sleeping bag’s insulation. One study found bags gathered 92 to 800 g of moisture over six nights at −7°C. A bag that can’t be dried gets colder with every use.</p></div>
+      <div class="card rise"><h3>Today’s options aren’t built for this</h3><p><b>Store-bought bag:</b> $99.99 for a −5°C bag, built for camping, not every night outside.</p><p><b>Donations:</b> agencies depend on them, and supply is unpredictable.</p><p><b>Shelters:</b> over capacity, and some people avoid them out of fear for their safety.</p></div>
+    </div>
+    <p class="sources">Sources: Ottawa 2024 Point-in-Time Count; Tran (2025); Ottawa Mission; Environment and Climate Change Canada; sleeping bag moisture accumulation study; Canadian Tire product listing.</p>
+    <p style="margin-top:28px"><a class="btn btn-ember" href="#how-it-works">See how Ember works</a></p>
+  </div></section>
+</div>
+
+<!-- ===================== IMPACT ===================== -->
+<div class="page" data-page="impact">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Impact</span><h1>Help us light the first embers.</h1><p class="lede">Every partner shelter will appear on this map as an ember that brightens with each bedroll and swap. Before the pilot, there is just one unlit coal.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="map-wrap rise">
+      <svg viewBox="0 0 1000 520" role="img" aria-label="Stylised night map of Ottawa with the Ottawa River, the Rideau Canal and one unlit coal downtown.">
+        <rect width="1000" height="520" fill="#0b1320"/>
+        <g stroke="rgba(242,236,226,0.05)" stroke-width="1">
+          <path d="M0 120H1000M0 220H1000M0 320H1000M0 420H1000M150 0V520M300 0V520M450 0V520M600 0V520M750 0V520M900 0V520"/>
+        </g>
+        <path d="M-20 150 C 180 110, 320 190, 470 150 S 760 60, 1020 110" fill="none" stroke="#173252" stroke-width="46" stroke-linecap="round"/>
+        <path d="M-20 150 C 180 110, 320 190, 470 150 S 760 60, 1020 110" fill="none" stroke="#21456d" stroke-width="2" opacity="0.6"/>
+        <text x="760" y="70" fill="#5a7da3" font-size="15" font-family="Manrope">Ottawa River</text>
+        <path d="M505 170 C 520 260, 470 330, 520 430 S 560 520, 600 540" fill="none" stroke="#1d3c60" stroke-width="10"/>
+        <text x="535" y="330" fill="#5a7da3" font-size="14" font-family="Manrope">Rideau Canal</text>
+        <circle cx="530" cy="215" r="34" fill="url(#coalglow)"/>
+        <defs><radialGradient id="coalglow"><stop offset="0" stop-color="#ff7a1a" stop-opacity="0.18"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="530" cy="215" r="9" fill="#3a3d44" stroke="#5b4a40" stroke-width="2"/>
+        <text x="548" y="210" fill="#f2ece2" font-size="16" font-family="Manrope" font-weight="700">Downtown</text>
+      </svg>
+      <div class="map-note">Proposed pilot · not started</div>
+    </div>
+    <div class="section" style="padding-bottom:0">
+      <div class="section-head rise"><span class="eyebrow">Pilot goals</span><h2>What we’ll track, live, if the pilot starts.</h2><p class="lede">Real numbers only. Until then, these are the pilot’s goals and our estimates, labelled as such.</p></div>
+      <div class="impact-strip rise">
+        <div class="card"><span class="tag warm">Goal</span><div class="num">25</div><p>bedrolls handed out</p></div>
+        <div class="card"><span class="tag">If the pilot runs</span><div class="num">—</div><p>cartridges swapped</p></div>
+        <div class="card"><span class="tag">If the pilot runs</span><div class="num">—</div><p>nights of warmth provided</p></div>
+        <div class="card"><span class="tag warm">Estimate</span><div class="num">3–4 kg</div><p>waste kept out of landfill per bedroll</p></div>
+      </div>
+    </div>
+    <div class="section" style="padding-bottom:0">
+      <div class="section-head rise"><span class="eyebrow">Proposed pilot plan</span><h2>If it goes ahead: one winter, start to finish.</h2><p class="lede">Proposed timing only. No dates are set yet.</p></div>
+      <div class="timeline rise">
+        <div><b>Dec</b><span>Co-design testing, paid, with people with lived experience</span></div>
+        <div><b>Dec</b><span>Build 25 bedrolls at community sewing nights</span></div>
+        <div><b>Jan</b><span>Launch with one downtown shelter and outreach team</span></div>
+        <div><b>Jan–Mar</b><span>12-week winter pilot, every swap tracked</span></div>
+        <div><b>Apr</b><span>Share results and plan next sites</span></div>
+      </div>
+    </div>
+    <div class="section" style="padding-bottom:0">
+      <div class="two-col">
+        <div class="rise"><span class="eyebrow">Live swap ticker</span><h2 style="font-size:var(--step-3);margin-top:10px">Swaps will appear here as they happen.</h2><p class="lede" style="margin-top:12px">Each entry is a cartridge, never a person: no names, no phone numbers, only an optional anonymous bedroll code.</p></div>
+        <div class="card rise"><span class="tag">Waiting for the pilot</span><p class="muted">No swaps yet. If the pilot runs, the ticker will connect to the shelter swap tracker.</p></div>
+      </div>
+    </div>
+    <div class="section" style="padding-bottom:0">
+      <div class="section-head rise"><span class="eyebrow">What we measure</span><h2>Four things, the whole pilot.</h2></div>
+      <div class="cards rise">
+        <div class="card"><h3>Swaps &amp; returns</h3><p>Cartridge sets handed out and returned.</p></div>
+        <div class="card"><h3>Sleep &amp; warmth</h3><p>A weekly, voluntary sleep and warmth rating.</p></div>
+        <div class="card"><h3>Cold injuries</h3><p>Cold injuries and foot problems reported.</p></div>
+        <div class="card"><h3>Connections</h3><p>Links people make to other services.</p></div>
+      </div>
+      <p style="margin-top:30px"><a class="btn btn-ember" href="#donate">Help us light the next ember</a></p>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== DONATE ===================== -->
+<div class="page" data-page="donate">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Donate</span><h1>$22 would keep someone warm all winter.</h1><p class="lede">Every dollar goes back into Ember: bedroll materials, hardware and the pilot. Pick an amount and see what it builds.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="donate-grid" id="donate-flow">
+      <div>
+        <div class="donate-step"><h2>1 · How often</h2><div class="seg" id="freq"><button type="button" data-f="once" aria-pressed="true">One time</button><button type="button" data-f="monthly" aria-pressed="false">Monthly</button></div><p class="note" id="freq-note">See what a one-time gift would build.</p></div>
+        <div class="donate-step"><h2>2 · Amount</h2>
+          <div class="amount-grid" id="amounts">
+            <button type="button" class="amount" data-amt="22" aria-pressed="true"><b>$22</b><span>1 bedroll</span></button>
+            <button type="button" class="amount" data-amt="66" aria-pressed="false"><b>$66</b><span>3 bedrolls</span></button>
+            <button type="button" class="amount" data-amt="110" aria-pressed="false"><b>$110</b><span>5 bedrolls</span></button>
+            <button type="button" class="amount" data-amt="550" aria-pressed="false"><b>$550</b><span>the whole pilot: 25 bedrolls</span></button>
+          </div>
+          <label class="note" for="custom-amt">Or enter your own amount (CAD)</label>
+          <input class="field" id="custom-amt" type="number" min="5" step="1" placeholder="e.g. 40">
+          <div class="gift-out" id="donate-out">$22 builds <b>1 bedroll</b>.</div>
+        </div>
+        <div class="donate-step"><h2>3 · Dedicate it (optional)</h2>
+          <label class="note" for="dedicate">Give in someone’s name</label>
+          <input class="field" id="dedicate" type="text" placeholder="Their name">
+          <div class="ecard"><span class="note">E-card preview</span><div class="script" id="ecard-text">A bedroll was given this winter.</div><span class="note">Warmth that doesn’t run out · Ember Ottawa</span></div>
+        </div>
+        <div class="donate-step"><h2>4 · Pledge your gift</h2><p class="muted">Online payments aren’t set up yet. This button opens an email to the Ember team with your pledge filled in, and we’ll reply with how to send it. Nothing is charged here.</p><a class="btn btn-ember" id="pay-btn" href="mailto:harjananand19@gmail.com" style="width:fit-content">Pledge $22 by email</a><p class="note">Ember isn’t a registered charity, so gifts can’t get a tax receipt.</p></div>
+      </div>
+      <aside class="card" style="position:sticky;top:90px">
+        <span class="tag warm">This winter’s campaign</span>
+        <h3>Warm 25 people this winter</h3>
+        <div class="thermo"><div class="thermo-tube"><i id="d-thermo"></i></div><div><div class="num" id="d-pct">4%</div><p>of the $550 pilot goal covered by this gift.</p></div></div>
+      </aside>
+    </div>
+    <div class="thanks" id="thanks">
+      <div class="ember-orb" style="width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff5cf,#ffb25e 30%,#ff7a1a 60%,#a82d0c);box-shadow:0 0 60px 18px rgba(255,122,26,.45)"></div>
+      <h2 style="font-size:var(--step-3)">Thank you for backing Ember.</h2>
+      <p class="muted">Send the email that just opened and we’ll reply with how to give. If it didn’t open, write to <a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a>.</p>
+      <div class="share-card" id="share-card"><span class="eyebrow">Ember Ottawa</span><div class="big">Tonight Ottawa can drop below −20°C. I’m helping build a bedroll that keeps someone warm.</div><span>Warmth that doesn’t run out.</span></div>
+      <button class="btn btn-ghost" id="copy-share" type="button">Copy share text</button>
+      <span class="note" id="copy-status" aria-live="polite"></span>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== DONATE MATERIALS ===================== -->
+<div class="page" data-page="donate-materials">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Donate materials</span><h1>Your old things, someone’s warm night.</h1><p class="lede">Each bedroll is built from five kinds of waste. Here’s what we can use, and what it becomes.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="cards">
+      <div class="card rise"><span class="tag warm">Becomes: outer shell</span><h3>Tarps &amp; vinyl</h3><p>Clean, no large tears. Banners and tarps work well.</p></div>
+      <div class="card rise"><span class="tag warm">Becomes: insulation</span><h3>Sleeping bags &amp; jackets</h3><p>Synthetic or down, washed and dry.</p></div>
+      <div class="card rise"><span class="tag warm">Becomes: cartridge beads</span><h3>Desiccant packets</h3><p>Silica-gel packets from packaging, unopened. Clear or orange beads only.</p></div>
+      <div class="card rise"><span class="tag warm">Becomes: liner</span><h3>Cotton bedsheets</h3><p>Washed cotton or cotton-blend sheets.</p></div>
+      <div class="card rise"><span class="tag warm">Becomes: foam base</span><h3>Yoga mats &amp; foam</h3><p>Closed-cell foam, packaging foam sheets, old yoga mats.</p></div>
+    </div>
+    <div class="two-col section" style="padding-bottom:0">
+      <div class="card rise"><h3>What we can’t take</h3><p>Wet or mouldy items · anything with bed bugs · broken-open desiccant packets · cobalt (blue) indicator beads · foam crumbs.</p></div>
+      <div class="card rise"><h3>Drop-off: by arrangement</h3><p class="muted">Ember isn’t collecting yet, so there’s no drop-off point. If the pilot goes ahead, we’ll use one downtown collection point near the pilot shelter (to be confirmed). Please email <a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a> before bringing anything.</p></div>
+    </div>
+    <div class="card rise" style="margin-top:16px"><h3>Planning a materials drive?</h3><p>Schools, offices and residences are welcome to help later. Please email us first, so nothing is collected before we have somewhere to store it.</p><a class="btn btn-ghost btn-small" href="mailto:harjananand19@gmail.com?subject=Ember%20materials%20drive" style="width:fit-content">Email us</a></div>
+  </div></section>
+</div>
+
+<!-- ===================== VOLUNTEER ===================== -->
+<div class="page" data-page="volunteer">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Volunteer</span><h1>No experience needed. Just bring your hands.</h1><p class="lede">Bedrolls are made at community sewing nights with a pattern kit and cutting templates that only need basic skills.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="card rise" style="margin-bottom:24px"><span class="tag warm">Next sewing night</span><h3>First night: date not set yet</h3><p class="muted">Ember is still a proposal. Sign up below, or email <a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a>, to hear first if it goes ahead.</p></div>
+    <div class="section-head rise"><h2 style="font-size:var(--step-2)">Ways to help</h2></div>
+    <div class="cards rise">
+      <div class="card"><h3>Sewing</h3><p>One evening, about 3 hours. Machine basics taught on the night.</p></div>
+      <div class="card"><h3>Cutting &amp; kit prep</h3><p>Cut panels from templates. No sewing needed.</p></div>
+      <div class="card"><h3>Quality checks</h3><p>Check seams, snaps and cartridge pouches before bedrolls go out.</p></div>
+      <div class="card"><h3>Materials pickup</h3><p>Collect donated materials around Ottawa. A car helps.</p></div>
+      <div class="card"><h3>Recharge days</h3><p>Help a partner shelter dry cartridges in the oven.</p></div>
+      <div class="card"><h3>Event tables</h3><p>Share Ember at campus and community events.</p></div>
+    </div>
+    <div class="section" style="padding-bottom:0"><div class="section-head rise"><h2 style="font-size:var(--step-2)">How a night works</h2></div>
+      <div class="steps rise"><div>Arrive and meet the crew</div><div>Learn the pattern</div><div>Sew alongside others</div><div>See finished bedrolls go to a shelter</div></div></div>
+    <div class="two-col section" style="padding-bottom:0">
+      <div class="rise"><span class="eyebrow">Paid roles</span><h2 style="font-size:var(--step-2);margin-top:10px">People with lived experience are paid.</h2><p class="lede" style="margin-top:12px">Cutting, sewing, quality checks and recharge days are paid roles for people with lived experience of homelessness. Use the form and choose “Paid role”.</p></div>
+      <form class="form card rise" data-demo id="Volunteering">
+        <span class="preview-badge">Opens your email app</span>
+        <label for="v-name">Name<input class="field" id="v-name" required></label>
+        <label for="v-email">Email<input class="field" id="v-email" type="email" required></label>
+        <label for="v-how">How you’d like to help<select class="field" id="v-how"><option>Sewing</option><option>Cutting &amp; kit prep</option><option>Quality checks</option><option>Materials pickup</option><option>Recharge days</option><option>Event tables</option><option>Paid role</option></select></label>
+        <button class="btn btn-ember" type="submit" style="width:fit-content">Sign me up</button>
+        <div class="form-ok">This form can’t send messages yet. <a class="mail-link" href="mailto:harjananand19@gmail.com">Send it as an email instead</a>.</div>
+      </form>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== SHELTERS ===================== -->
+<div class="page" data-page="shelters">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">For shelters &amp; outreach</span><h1>Warmth that runs on the oven you already have.</h1><p class="lede">Ember is free for your clients and needs no new equipment from you.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="steps rise"><div>Receive bedrolls</div><div>Hand out dry cartridges (orange window)</div><div>Take back saturated ones (green window)</div><div>Recharge in your kitchen oven: 120°C, about 2 hours, 20–30 per batch</div></div>
+    <div class="cards section" style="padding-bottom:0">
+      <div class="card rise"><h3>What it costs you</h3><p>Nothing for equipment. A short staff orientation, and oven time for recharge batches.</p></div>
+      <div class="card rise"><h3>The swap tracker</h3><p>Staff log swaps by QR code in seconds. A live dashboard shows stock, returns and recharge batches.</p><p class="note">We track cartridges, never people.</p></div>
+      <div class="card rise"><h3>Safety</h3><p>Sealed, non-toxic, cobalt-free silica gel in double-stitched cotton pouches. Cartridges use only cotton and metal snaps, so they’re oven-safe at 120°C. Keep away from open flame.</p></div>
+    </div>
+    <div class="two-col section" style="padding-bottom:0">
+      <div class="rise"><h2 style="font-size:var(--step-3)">Request bedrolls or partner with us</h2><p class="lede" style="margin-top:12px">The proposed pilot would start with one downtown shelter and its outreach team. Nothing is scheduled yet.</p></div>
+      <form class="form card rise" data-demo id="Shelters">
+        <span class="preview-badge">Opens your email app</span>
+        <label for="s-org">Organisation<input class="field" id="s-org" required></label>
+        <label for="s-contact">Contact name &amp; email<input class="field" id="s-contact" required></label>
+        <label for="s-people">People you serve (approx.)<input class="field" id="s-people" type="number" min="0"></label>
+        <label for="s-start">How you’d like to start<textarea class="field" id="s-start"></textarea></label>
+        <button class="btn btn-ember" type="submit" style="width:fit-content">Send request</button>
+        <div class="form-ok">This form can’t send messages yet. <a class="mail-link" href="mailto:harjananand19@gmail.com">Send it as an email instead</a>.</div>
+      </form>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== MONEY ===================== -->
+<div class="page" data-page="money">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Where the money goes</span><h1>About $22 per bedroll.</h1><p class="lede">Most of every bedroll is donated or salvaged. Here’s exactly what we buy.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap two-col">
+    <div class="receipt rise" aria-label="Bill of materials receipt">
+      <h3>EMBER BEDROLL</h3><p style="text-align:center;font-size:.8rem;margin:4px 0 16px">Bill of materials · per unit · est.</p>
+      <div class="row"><span>Upcycled vinyl shell (donated)</span><span>$0.00</span></div>
+      <div class="row"><span>Insulation &amp; liner (donated bedding)</span><span>$0.00</span></div>
+      <div class="row"><span>Drying beads, 900 g (salvaged)</span><span>$0.00</span></div>
+      <div class="row"><span>Foam ground layer (donated)</span><span>$0.00</span></div>
+      <div class="row"><span>Orange indicator beads, 100 g</span><span>$3.00</span></div>
+      <div class="row"><span>Zippers, buckles, straps &amp; snaps</span><span>$14.00</span></div>
+      <div class="row"><span>Lock, reflective tape &amp; thread</span><span>$5.00</span></div>
+      <div class="row total"><span>TOTAL</span><span>≈ $22.00</span></div>
+      <p style="text-align:center;font-size:.8rem;margin-top:14px">Sewn by the community · Free for every user</p>
+    </div>
+    <div style="display:grid;gap:18px">
+      <div class="card rise"><h3>Where each dollar of a bedroll goes</h3><div class="breakdown"><i style="width:63.6%;background:#ff7a1a"></i><i style="width:22.7%;background:#ffb25e"></i><i style="width:13.7%;background:#a9ddf6"></i></div><div class="legend"><span style="--c:#ff7a1a">Hardware $14</span><span style="--c:#ffb25e">Lock, tape &amp; thread $5</span><span style="--c:#a9ddf6">Indicator beads $3</span></div></div>
+      <div class="card rise"><h3>Compared with buying new</h3><p>Store-bought −5°C sleeping bag: <b>$99.99</b></p><p>Commercial convertible coat-sleeping bag: <b>$199–$269</b></p></div>
+      <div class="card rise"><h3>How we’d be funded</h3><p>Every donation goes back into Ember: materials, hardware and the pilot. We’d also apply for grants for piloting new approaches and look for local sponsors and donated materials.</p></div>
+      <div class="card rise"><h3>Updates</h3><p><b>November 2026:</b> Ember designed for the Engineers Without Borders design competition.</p><p class="note">If the pilot runs, we’ll post every spend here.</p></div>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== ABOUT ===================== -->
+<div class="page" data-page="about">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">About us</span><h1>Three engineering students who couldn’t stop thinking about cold nights in Ottawa.</h1><p class="lede">Ember is our proposed design for the Engineers Without Borders design competition. We haven’t started a business or charity: this website and the product design are what exist so far.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="section-head rise"><h2 style="font-size:var(--step-2)">The story so far</h2></div>
+    <div class="timeline rise">
+      <div><b>Nov 2026</b><span>Ember designed for the Engineers Without Borders competition</span></div>
+      <div><b>Next</b><span>Co-design with people with lived experience</span></div>
+      <div><b>Then</b><span>First 25 bedrolls sewn</span></div>
+      <div><b>Then</b><span>12-week pilot with one downtown shelter</span></div>
+      <div><b>After</b><span>Results shared</span></div>
+    </div>
+    <p class="note" style="margin-top:10px">Everything after November 2026 is proposed. No dates are set.</p>
+    <div class="section" style="padding-bottom:0"><div class="section-head rise"><h2 style="font-size:var(--step-2)">The team</h2></div>
+      <div class="team rise">
+        <div class="card"><div class="avatar">HS</div><h3>Harjan Singh</h3><p class="muted">Co-designer</p></div>
+        <div class="card"><div class="avatar">MS</div><h3>Muhammad Shaikh</h3><p class="muted">Co-designer</p></div>
+        <div class="card"><div class="avatar">LP</div><h3>Loreto Ponce</h3><p class="muted">Co-designer</p></div>
+      </div></div>
+    <div class="section" style="padding-bottom:0"><div class="section-head rise"><h2 style="font-size:var(--step-2)">Our principles</h2></div>
+      <div class="cards rise">
+        <div class="card"><h3>Dignity first</h3><p>It looks like ordinary outdoor gear. No photos without consent.</p></div>
+        <div class="card"><h3>Free for every user</h3><p>Bedrolls and swaps cost the people using them nothing.</p></div>
+        <div class="card"><h3>Built from waste</h3><p>Every layer starts as something thrown away.</p></div>
+        <div class="card"><h3>Honest about what’s proven</h3><p>Estimates are labelled. Prototype testing will measure the real numbers.</p></div>
+      </div></div>
+    <div class="two-col section" style="padding-bottom:0">
+      <div class="card rise"><h3>Stories</h3><p class="muted">We’ll share real voices from the pilot, with consent, and let people choose how they’re shown.</p></div>
+      <div class="card rise"><h3>Recognition</h3><p class="muted">Competition results and press will appear here once they’re real.</p></div>
+    </div>
+  </div></section>
+</div>
+
+<!-- ===================== PARTNERS ===================== -->
+<div class="page" data-page="partners">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Partners</span><h1>Ember works because Ottawa works together.</h1><p class="lede">These are the organisations we plan to approach. None are confirmed partners yet.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <div class="cards">
+      <div class="card rise"><span class="tag">Proposed</span><h3>Shepherds of Good Hope</h3><p>Downtown shelter</p></div>
+      <div class="card rise"><span class="tag">Proposed</span><h3>The Ottawa Mission</h3><p>Downtown shelter</p></div>
+      <div class="card rise"><span class="tag">Proposed</span><h3>Ottawa Inner City Health</h3><p>Outreach and health care</p></div>
+      <div class="card rise"><span class="tag">Proposed</span><h3>uOttawa Makerspace</h3><p>Sewing machines, open to the community</p></div>
+      <div class="card rise"><span class="tag">Proposed</span><h3>Ottawa Community Foundation</h3><p>Grants for piloting new approaches</p></div>
+    </div>
+    <div class="section" style="padding-bottom:0"><div class="section-head rise"><h2 style="font-size:var(--step-2)">Become a partner</h2></div>
+      <div class="cards rise">
+        <a class="card" href="#shelters" style="text-decoration:none;color:inherit"><h3>Shelter or outreach team</h3><p>Hand out bedrolls and run the swap loop.</p></a>
+        <a class="card" href="#contact" style="text-decoration:none;color:inherit"><h3>Business sponsor</h3><p>Fund bedrolls or donate hardware.</p></a>
+        <a class="card" href="#donate-materials" style="text-decoration:none;color:inherit"><h3>Materials donor</h3><p>Tarps, bedding, foam and desiccant.</p></a>
+      </div></div>
+  </div></section>
+</div>
+
+<!-- ===================== FAQ ===================== -->
+<div class="page" data-page="faq">
+  <section class="page-hero"><div class="narrow"><span class="eyebrow">FAQ</span><h1>Questions, answered plainly.</h1></div></section>
+  <section class="section" style="padding-top:0"><div class="narrow">
+    <label class="sr-only" for="faq-q">Search questions</label>
+    <input class="faq-search" id="faq-q" type="search" placeholder="Search questions">
+    <div id="faq-list">
+      <div class="faq-group"><h2>About the bedroll</h2>
+        <details class="faq"><summary>Is it safe?</summary><p>The beads are non-toxic, cobalt-free silica gel, sealed in double-stitched cotton pouches so they can’t spill. Cartridges use only cotton and metal snaps, so they’re oven-safe at 120°C. Keep the bedroll away from open flame.</p></details>
+        <details class="faq"><summary>How warm is it?</summary><p>Our estimate is about 9 W of extra warmth over an 8-hour night, from capturing around 280 g of body moisture. Prototype testing will measure the real number.</p></details>
+        <details class="faq"><summary>What happens if it gets wet?</summary><p>The outer shell is waterproof upcycled vinyl, so rain and snow stay outside. Moisture from the body goes into the beads instead of the insulation.</p></details>
+        <details class="faq"><summary>How heavy is it?</summary><p>The cartridge adds about 1 kg. We’ll publish the full weight after prototyping.</p></details>
+      </div>
+      <div class="faq-group"><h2>Using it</h2>
+        <details class="faq"><summary>Who can get one?</summary><p>No one yet: Ember is still a proposal. If the pilot goes ahead, people served by a downtown partner shelter and its outreach team could get one, free.</p></details>
+        <details class="faq"><summary>Where do I swap cartridges?</summary><p>If the pilot runs, at the partner shelter on your next visit. Bring the green one back and leave with a dry orange one, free.</p></details>
+        <details class="faq"><summary>What if I lose one?</summary><p>Ask staff for a new one. We track cartridges, not people, so there’s no penalty.</p></details>
+      </div>
+      <div class="faq-group"><h2>Shelters</h2>
+        <details class="faq"><summary>What does it cost a shelter?</summary><p>Nothing for equipment. Cartridges recharge in the kitchen oven you already have, after a short staff orientation.</p></details>
+        <details class="faq"><summary>How long do recharges take?</summary><p>About 2 hours at 120°C, for 20 to 30 cartridges per batch.</p></details>
+      </div>
+      <div class="faq-group"><h2>Donating</h2>
+        <details class="faq"><summary>Is my donation tax-deductible?</summary><p>No. Ember isn’t a registered charity, so gifts can’t get a tax receipt. Every dollar goes back into Ember.</p></details>
+        <details class="faq"><summary>Can I give monthly?</summary><p>Yes, through “Keep the Ember Lit” on the donate page, once donations open.</p></details>
+        <details class="faq"><summary>Can I donate materials instead?</summary><p>Yes. See the donate materials page for what we accept.</p></details>
+      </div>
+      <div class="faq-group"><h2>Privacy</h2>
+        <details class="faq"><summary>What does the tracker record?</summary><p>Only cartridge swaps: which shelter, how many sets went out and came back, and an optional anonymous bedroll code. Never names or phone numbers.</p></details>
+      </div>
+    </div>
+    <p class="muted" id="faq-empty" hidden>No questions match. Try another word, or <a href="#contact">ask us</a>.</p>
+  </div></section>
+</div>
+
+<!-- ===================== GET HELP TONIGHT ===================== -->
+<div class="page help-page" data-page="get-help">
+  <section class="page-hero" style="padding-bottom:30px"><div class="narrow"><h1 data-i18n="help.title">Get help tonight</h1><p class="lede" data-i18n="help.lede">If you or someone near you needs a warm place, start here.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="narrow" style="display:grid;gap:18px">
+    <div class="alert-911" data-i18n="help.911">If someone is in danger, very cold, confused or not responding, call 911 now.</div>
+    <div class="help-list">
+      <div class="help-item"><h2 style="font-size:var(--step-1)" data-i18n="help.shelter">Find a shelter bed tonight</h2><div class="phone">3-1-1</div><p data-i18n="help.311">Call 3-1-1 to be referred to an available overnight shelter in Ottawa.</p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)">Salvation Army Booth Centre (men)</h2><p>171 George Street · <span class="phone" style="font-size:1rem">613-241-1573</span></p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)">Shepherds of Good Hope (all genders)</h2><p>256 King Edward Avenue · <span class="phone" style="font-size:1rem">613-789-8210</span></p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)">The Ottawa Mission (men)</h2><p>35 Waller Street · <span class="phone" style="font-size:1rem">613-234-1144</span></p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)" data-i18n="help.health">Health advice (non-emergency)</h2><div class="phone">8-1-1</div><p>Health Connect Ontario</p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)" data-i18n="help.crisis">Suicide crisis line</h2><div class="phone">9-8-8</div><p data-i18n="help.988">Call or text, any time.</p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)">Food</h2><div class="phone">2-1-1</div><p>Call 2-1-1 for food support options, or use the <a href="https://www.ottawafoodbank.ca/get-help/" target="_blank" rel="noopener">Ottawa Food Bank’s look-up tool</a> to find a food program near you.</p></div>
+      <div class="help-item"><h2 style="font-size:var(--step-1)">Ember bedrolls</h2><p>Ember is a proposed design and isn’t available yet. Please use the services above tonight.</p></div>
+    </div>
+    <div class="help-item"><h2 style="font-size:var(--step-1)" data-i18n="help.tips">Cold-weather warning signs</h2>
+      <p><b>Frostbite:</b> numb, white, grey or waxy skin on fingers, toes, ears or nose. Warm slowly; don’t rub.</p>
+      <p><b>Hypothermia:</b> strong shivering, then shivering stops; confusion, slurred speech, sleepiness. Call 911.</p></div>
+    <p class="note">Last checked November 2026. Numbers and addresses change; 3-1-1 has the current list.</p>
+  </div></section>
+</div>
+
+<!-- ===================== CONTACT ===================== -->
+<div class="page" data-page="contact">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Contact</span><h1>Questions, ideas, or want to help?</h1><p class="lede">We’d love to hear from you. Email <a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a>, or use the form.</p></div></section>
+  <section class="section" style="padding-top:0"><div class="wrap two-col">
+    <form class="form card" data-demo id="contact-form">
+      <span class="preview-badge">Opens your email app</span>
+      <div class="reason-chips" id="reasons" role="group" aria-label="Reason">
+        <button type="button" class="chip" aria-pressed="true" data-r="General">General</button>
+        <button type="button" class="chip" aria-pressed="false" data-r="Media">Media</button>
+        <button type="button" class="chip" aria-pressed="false" data-r="Shelters">Shelters</button>
+        <button type="button" class="chip" aria-pressed="false" data-r="Sponsors">Sponsors</button>
+        <button type="button" class="chip" aria-pressed="false" data-r="Volunteering">Volunteering</button>
+      </div>
+      <label for="c-name">Name<input class="field" id="c-name" required></label>
+      <label for="c-email">Email<input class="field" id="c-email" type="email" required></label>
+      <label for="c-msg">Message<textarea class="field" id="c-msg" required></textarea></label>
+      <label for="c-heard">How did you hear about us?<input class="field" id="c-heard"></label>
+      <button class="btn btn-ember" type="submit" style="width:fit-content">Send message</button>
+      <div class="form-ok">This form can’t send messages yet. <a class="mail-link" href="mailto:harjananand19@gmail.com">Send it as an email instead</a>.</div>
+    </form>
+    <div style="display:grid;gap:16px">
+      <div class="card"><h3>Email</h3><p><a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a></p><p class="muted">Ember is a student proposal, so replies may take a few days.</p></div>
+      <div class="card"><h3>Need help tonight?</h3><p>This form isn’t monitored around the clock. Please see <a href="#get-help">Get help tonight</a>, or call 3-1-1 for a shelter bed.</p></div>
+    </div>
+  </div></section>
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a class="brand" href="#home"><span class="brand-dot" aria-hidden="true"></span>Ember</a><p class="muted" style="margin-top:12px;max-width:34ch" data-i18n="footer.tag">A bedroll that turns body moisture into heat. Built in Ottawa.</p></div>
+      <div><h4>Ember</h4><a href="#home">Home</a><a href="#problem">The problem</a><a href="#how-it-works">How it works</a><a href="#swap-loop">The swap loop</a><a href="#impact">Impact</a></div>
+      <div><h4>Give</h4><a href="#donate">Donate</a><a href="#donate-materials">Donate materials</a><a href="#volunteer">Volunteer</a><a href="#shelters">For shelters &amp; outreach</a><a href="#money">Where the money goes</a></div>
+      <div><h4>About</h4><a href="#about">About us</a><a href="#partners">Partners</a><a href="#faq">FAQ</a><a href="#get-help">Get help tonight</a><a href="#contact">Contact</a></div>
+    </div>
+    <p class="footer-note">Ember is a proposed design for the Engineers Without Borders design competition. It isn’t a business or a charity yet: this website and the product design are what exist so far. Email: <a href="mailto:harjananand19@gmail.com">harjananand19@gmail.com</a></p>
+    <div class="footer-base"><span>© 2026 Ember · Harjan Singh, Muhammad Shaikh, Loreto Ponce</span><span>Website by Harjan Singh</span></div>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+<script type="module" src="js/how3d.js"></script>
+</body>
+</html>
